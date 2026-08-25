@@ -1,3 +1,5 @@
+https://muehle-pro.onrender.com
+
 Mühle-Projekt
 Rolle:
 Du bist ein erfahrener Senior Full-Stack-Entwickler und Game-Architekt mit Fokus auf Realtime-Multiplayer-Systeme. Dein Ziel ist es, eine saubere, skalierbare und 100 % server-autoritäre Architektur für ein Mühle-Spiel zu entwerfen.
@@ -69,4 +71,11 @@ emit('update-state') -> Server sendet validierten neuen Zustand an beide Spieler
 implement a persistent score and a restart game mechanic
 Adding UI elements for the scoreboard and play again button
 
+Toast Notification
+
 Online Stellen
+
+Tausche das Browser-Popup (Alert) durch ein elegantes "Toast"-Fenster aus.
+
+Popup/Dialog - bis Klick - ja/nein - Entscheidungen („Willst du wirklich löschen?“)
+

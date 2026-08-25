@@ -3,108 +3,157 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mühle Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Mühle Pro - Real-Time Multiplayer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <div id="app">
-        <!-- Lobby UI -->
-        <div id="lobby-container">
-            <h1 class="logo">Mühle Pro</h1>
 
-            <div class="lobby-card create-card">
-                <h2>Ich erstelle ein Spiel:</h2>
-                <div class="input-group">
-                    <label>1. GIB DEINEN NAMEN EIN</label>
-                    <input type="text" id="create-player-name" placeholder="Dein Vorname">
+    <!-- Background Animated Glow -->
+    <div class="bg-glow"></div>
+
+    <div id="app" class="app-container">
+
+        <!-- ================= LOGIN / RAUM-ERSTELLEN SCREEN ================= -->
+        <section id="login-screen" class="screen active">
+            <div class="card-glass login-box">
+                <div class="logo-title">
+                    <span class="letter">M</span>
+                    <span class="letter">Ü</span>
+                    <span class="letter">H</span>
+                    <span class="letter">L</span>
+                    <span class="letter">E</span>
                 </div>
-                <div class="input-group">
-                    <label>2. GEGNER VORNAME</label>
-                    <input type="text" id="create-opponent-name" placeholder="Gegner Vorname">
+                <p class="subtitle">Klassisches Real-Time Multiplayer Spiel</p>
+
+                <div class="form-group">
+                    <label for="player-name-input">Dein Spielername</label>
+                    <input type="text" id="player-name-input" placeholder="z. B. Alex" maxlength="12" autocomplete="off">
                 </div>
-                <button id="btn-create-game" class="btn-blue">SPIEL ERSTELLEN</button>
-                <p id="create-msg" class="msg"></p>
+
+                <div class="action-buttons">
+                    <button id="btn-create-room" class="btn btn-primary btn-glow">
+                        <span class="icon">✨</span> Raum Erstellen
+                    </button>
+
+                    <div class="divider"><span>ODER</span></div>
+
+                    <div class="join-group">
+                        <input type="text" id="room-code-input" placeholder="CODE" maxlength="4" style="text-transform: uppercase;">
+                        <button id="btn-join-room" class="btn btn-success">Beitreten</button>
+                    </div>
+                </div>
+
+                <div id="login-error" class="error-message"></div>
+            </div>
+        </section>
+
+        <!-- ================= LOBBY SCREEN ================= -->
+        <section id="lobby-screen" class="screen">
+            <div class="card-glass lobby-box">
+                <header class="lobby-header">
+                    <h2>SPIEL-LOBBY</h2>
+                    <div style="display: flex; align-items: center; gap: 0.4rem;">
+                        <button id="btn-share-whatsapp" class="btn-icon btn-whatsapp" title="Raumcode per WhatsApp teilen">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
+                            </svg>
+                        </button>
+                        <div class="room-code-badge" id="lobby-room-code-display" title="Klicken zum Kopieren">
+                            <span>RAUMCODE:</span>
+                            <strong id="display-room-code">----</strong>
+                            <button id="btn-copy-code" class="btn-icon" title="Code kopieren">📋</button>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="players-section">
+                    <h3>Spieler im Raum (<span id="player-count">0/2</span>)</h3>
+                    <ul id="players-list" class="players-grid">
+                        <!-- Dynamische Player-Karten -->
+                    </ul>
+                </div>
+
+                <div class="lobby-footer">
+                    <button id="btn-toggle-ready" class="btn btn-secondary">
+                        Ready schalten
+                    </button>
+                    <button id="btn-start-game" class="btn btn-success btn-glow" style="display: none;">
+                        Spiel Starten 🚀
+                    </button>
+                    <button id="btn-leave-lobby" class="btn btn-danger">
+                        Verlassen
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= MÜHLE GAME SCREEN ================= -->
+        <section id="game-screen" class="screen">
+            <!-- In-Game Title -->
+            <h1 id="in-game-title" class="in-game-logo">Mühle Pro</h1>
+
+            <!-- Game Board Container -->
+            <div id="game-container">
+                <div id="game-header">
+                    <div id="player1-info" class="player-info">
+                        <span class="player-name" id="p1-name">Spieler 1</span>
+                        <span class="player-score" id="p1-score" style="display:block; font-size:13px; font-weight:800; color:#2b7a4b; margin-bottom:4px;">Punkte: 0</span>
+                        <div class="pieces-count" id="p1-pieces">9</div>
+                    </div>
+                    <div id="game-status">
+                        Warte auf Spielstart...
+                    </div>
+                    <div id="player2-info" class="player-info">
+                        <span class="player-name" id="p2-name">Spieler 2</span>
+                        <span class="player-score" id="p2-score" style="display:block; font-size:13px; font-weight:800; color:#2b7a4b; margin-bottom:4px;">Punkte: 0</span>
+                        <div class="pieces-count" id="p2-pieces">9</div>
+                    </div>
+                </div>
+
+                <div id="board-container">
+                    <!-- SVG für die Linien -->
+                    <svg viewBox="0 0 100 100" id="board-lines">
+                        <!-- Äußerer Ring -->
+                        <rect x="5" y="5" width="90" height="90" fill="none" stroke="#333" stroke-width="1.5" />
+                        <!-- Mittlerer Ring -->
+                        <rect x="18" y="18" width="64" height="64" fill="none" stroke="#333" stroke-width="1.5" />
+                        <!-- Innerer Ring -->
+                        <rect x="31" y="31" width="38" height="38" fill="none" stroke="#333" stroke-width="1.5" />
+
+                        <!-- Verbindungslinien -->
+                        <line x1="50" y1="5" x2="50" y2="31" stroke="#333" stroke-width="1.5" />
+                        <line x1="50" y1="69" x2="50" y2="95" stroke="#333" stroke-width="1.5" />
+                        <line x1="5" y1="50" x2="31" y2="50" stroke="#333" stroke-width="1.5" />
+                        <line x1="69" y1="50" x2="95" y2="50" stroke="#333" stroke-width="1.5" />
+                    </svg>
+
+                    <!-- Interaktive Knotenpunkte werden via JS injiziert -->
+                    <div id="nodes"></div>
+                </div>
+
+                <!-- Dynamische Spiel-Anweisungen -->
+                <div id="game-instructions" class="instructions-box">
+                    Willkommen bei Mühle Pro!
+                </div>
+
+                <button id="btn-restart-game" class="btn btn-primary" style="display: none; margin-top: 15px; width: 100%;">NEUES SPIEL STARTEN</button>
             </div>
 
-            <div class="lobby-card join-card">
-                <h2>Ich spiele mit:</h2>
-                <div class="input-group">
-                    <label>1. GIB DEINEN NAMEN EIN</label>
-                    <input type="text" id="join-code" placeholder="Dein Vorname">
-                </div>
-                <button id="btn-join-game" class="btn-yellow">BEITRETEN</button>
-                <p id="join-msg" class="msg"></p>
+            <!-- Global Buttons -->
+            <div class="global-buttons">
+                <button id="btn-info" class="btn-info">ℹ️ INFO</button>
+                <button id="btn-exit" class="btn-exit">❌ EXIT</button>
+                <button id="btn-fullscreen" class="btn-fullscreen">[ ] VOLLBILD</button>
             </div>
-
-        </div>
-
-        <!-- In-Game Logo (Hidden initially) -->
-        <h1 id="in-game-title" class="logo in-game-logo" style="display: none;">Mühle Pro</h1>
-
-        <!-- Game Board (Hidden initially) -->
-        <div id="game-container" style="display: none;">
-
-            <div id="game-header">
-                <div id="player1-info" class="player-info">
-                    <span class="player-name" id="p1-name">Spieler 1</span>
-                    <span class="player-score" id="p1-score"
-                        style="display:block; font-size:14px; font-weight:900; color:#2b7a4b; margin-bottom:5px;">Punkte:
-                        0</span>
-                    <div class="pieces-count" id="p1-pieces">9</div>
-                </div>
-                <div id="game-status">
-                    Warte auf Spielstart...
-                </div>
-                <div id="player2-info" class="player-info">
-                    <span class="player-name" id="p2-name">Spieler 2</span>
-                    <span class="player-score" id="p2-score"
-                        style="display:block; font-size:14px; font-weight:900; color:#2b7a4b; margin-bottom:5px;">Punkte:
-                        0</span>
-                    <div class="pieces-count" id="p2-pieces">9</div>
-                </div>
-            </div>
-
-            <div id="board-container">
-                <!-- SVG für die Linien -->
-                <svg viewBox="0 0 100 100" id="board-lines">
-                    <!-- Äußerer Ring -->
-                    <rect x="5" y="5" width="90" height="90" fill="none" stroke="#333" stroke-width="1.5" />
-                    <!-- Mittlerer Ring (genau in der Mitte) -->
-                    <rect x="18" y="18" width="64" height="64" fill="none" stroke="#333" stroke-width="1.5" />
-                    <!-- Innerer Ring -->
-                    <rect x="31" y="31" width="38" height="38" fill="none" stroke="#333" stroke-width="1.5" />
-
-                    <!-- Verbindungslinien -->
-                    <line x1="50" y1="5" x2="50" y2="31" stroke="#333" stroke-width="1.5" />
-                    <line x1="50" y1="69" x2="50" y2="95" stroke="#333" stroke-width="1.5" />
-                    <line x1="5" y1="50" x2="31" y2="50" stroke="#333" stroke-width="1.5" />
-                    <line x1="69" y1="50" x2="95" y2="50" stroke="#333" stroke-width="1.5" />
-                </svg>
-
-                <!-- Interaktive Knotenpunkte werden hier via JS injiziert -->
-                <div id="nodes"></div>
-            </div>
-
-            <!-- Dynamische Spiel-Anweisungen -->
-            <div id="game-instructions" class="instructions-box">
-                Willkommen bei Mühle Pro! Warten auf Spielstart...
-            </div>
-
-            <button id="btn-restart-game" class="btn-blue" style="display: none; margin-top: 15px;">NEUES SPIEL
-                STARTEN</button>
-        </div>
+        </section>
 
         <!-- Toast Notification -->
         <div id="toast" class="toast"></div>
-
-        <!-- Global Buttons -->
-        <div class="global-buttons">
-            <button id="btn-info" class="btn-info">ℹ️ INFO</button>
-            <button id="btn-exit" class="btn-exit">❌ EXIT</button>
-            <button id="btn-fullscreen" class="btn-fullscreen">[ ] VOLLBILD</button>
-        </div>
 
         <!-- Info Modal -->
         <div id="info-modal" class="modal">
@@ -113,38 +162,40 @@
                 <h2>Mühle Anleitung & Regeln</h2>
                 <div class="modal-body">
                     <h3>Wie starte ich ein Spiel?</h3>
-                    <p>1. Ein Spieler erstellt ein Spiel und gibt im <strong style="color: #4a80e8;">blauen
-                            Feld</strong> den eigenen Vornamen, und den Vornamen
-                        des Gegners
-                        ein, und drückt "<strong style="color: #4a80e8;">SPIEL ERSTELLEN</strong>".</p>
-                    <p>2. Der zweite Spieler gibt seinen eigenen Vornamen im <strong style="color: #cca300;">gelben
-                            Feld</strong> ein und drückt "<strong style="color: #cca300;">BEITRETEN</strong>".</p>
+                    <p>1. Erstelle einen Raum und teile den <strong>4-stelligen Raumcode</strong> mit deinem Mitspieler (z. B. per WhatsApp).</p>
+                    <p>2. Sobald dein Mitspieler dem Raum beigetreten ist und auf <strong>Ready schalten</strong> geklickt hat, klicke auf <strong>Spiel Starten 🚀</strong>.</p>
 
                     <h3>Spielphasen</h3>
-                    <p><strong>1. Setzphase:</strong> Beide Spieler setzen abwechselnd ihre 9 Steine auf freie Punkte.
-                    </p>
-                    <p><strong>2. Zugphase:</strong> Ist alles gesetzt, ziehen die Spieler abwechselnd einen Stein auf
-                        einen angrenzenden freien Punkt.</p>
-                    <p><strong>3. Endphase (Springen):</strong> Hat ein Spieler nur noch 3 Steine, darf er mit seinem
-                        Zug überall auf dem Brett <em>hinspringen</em>.</p>
+                    <p><strong>1. Setzphase:</strong> Beide Spieler setzen abwechselnd ihre 9 Steine auf freie Punkte.</p>
+                    <p><strong>2. Zugphase:</strong> Ist alles gesetzt, ziehen die Spieler abwechselnd einen Stein auf einen angrenzenden freien Punkt.</p>
+                    <p><strong>3. Endphase (Springen):</strong> Hat ein Spieler nur noch 3 Steine, darf er mit seinem Zug überall auf dem Brett <em>hinspringen</em>.</p>
 
                     <h3>Mühle & Schlagen</h3>
-                    <p>Wer drei eigene Steine in einer Linie aufbaut, schließt eine <strong>Mühle</strong>. Er darf
-                        sofort zur Belohnung einen gegnerischen Stein vom Brett entfernen.</p>
-                    <p class="highlight">⚠️ Steine, die Teil einer geschlossenen gegnerischen Mühle sind, sind
-                        <strong>geschützt</strong> und dürfen nicht entfernt werden (außer es gibt keine anderen Steine
-                        mehr).
-                    </p>
+                    <p>Wer drei eigene Steine in einer Linie aufbaut, schließt eine <strong>Mühle</strong>. Er darf sofort zur Belohnung einen gegnerischen Stein vom Brett entfernen.</p>
+                    <p class="highlight">⚠️ Steine, die Teil einer geschlossenen gegnerischen Mühle sind, sind <strong>geschützt</strong> und dürfen nicht entfernt werden (außer es gibt keine anderen Steine mehr).</p>
 
                     <h3>Spielende</h3>
-                    <p>Das Spiel endet, wenn ein Spieler <strong>nur noch 2 Steine</strong> hat oder keinen gültigen Zug
-                        mehr machen kann. Der andere Spieler gewinnt!</p>
+                    <p>Das Spiel endet, wenn ein Spieler <strong>nur noch 2 Steine</strong> hat oder keinen gültigen Zug mehr machen kann. Der andere Spieler gewinnt!</p>
                 </div>
             </div>
         </div>
+
+        <!-- Rotate Device Overlay -->
+        <div id="rotate-overlay" class="rotate-overlay">
+            <div class="card-glass rotate-box">
+                <div class="rotate-icon">📱↻</div>
+                <h3>Bitte Hochformat nutzen</h3>
+                <p>Dieses Spiel ist für das <strong>Portrait-Layout</strong> (Hochformat) optimiert. Bitte drehe dein Gerät vertikal.</p>
+            </div>
+        </div>
+
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
+    <script src="/shared/constants/lobbyEvents.js"></script>
+    <script src="js/lobbyConfig.js"></script>
+    <script src="js/socketClient.js"></script>
+    <script src="js/lobbyApp.js"></script>
     <script src="client.js"></script>
 </body>
 

@@ -3,6 +3,8 @@ const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
 const Game = require('./models/Game');
+const LobbyManager = require('../backend/lobby/LobbyManager');
+const LOBBY_EVENTS = require('../shared/constants/lobbyEvents');
 
 const app = express();
 const server = http.createServer(app);
@@ -10,84 +12,48 @@ const io = new Server(server);
 
 const PORT = process.env.PORT || 3000;
 
-// Statische Dateien aus dem /public Ordner ausliefern
+// Statische Dateien aus /public und /shared ausliefern
 app.use(express.static(path.join(__dirname, '../public')));
+app.use('/shared', express.static(path.join(__dirname, '../shared')));
 
-// In-Memory Speicher für Spiele und Lobby
+// LobbyManager Instanz initialisieren für Mühle Pro (2 Spieler)
+const lobbyManager = new LobbyManager(io, {
+    gameId: 'muehle_pro',
+    gameTitle: 'Mühle Pro',
+    minPlayers: 2,
+    maxPlayers: 2
+});
+
+// In-Memory Speicher für aktive Spiele (roomCode -> Game Instance)
 const games = new Map();
-// Mapping: GegnerName (lowercase) -> GameID für das Lobby-System
-const pendingGames = new Map();
+
+// Callback, wenn in einem Lobby-Raum das Spiel gestartet wird
+lobbyManager.onGameStart((room, hostSocketId) => {
+    console.log(`[Server] Starte Mühle-Spiel für Raum ${room.code}`);
+    
+    if (room.players.length < 2) {
+        console.error(`[Server] Fehler: Zu wenige Spieler im Raum ${room.code}`);
+        return;
+    }
+
+    const player1Data = { id: room.players[0].id, name: room.players[0].name, color: 'white' };
+    const player2Data = { id: room.players[1].id, name: room.players[1].name, color: 'black' };
+
+    const game = new Game(room.code, player1Data, player2Data);
+    games.set(room.code, game);
+
+    // Initialen Spielzustand an alle Spieler im Raum senden
+    io.to(room.code).emit('update-state', game.getState());
+    console.log(`[Server] Mühle-Spiel ${room.code} erfolgreich initialisiert.`);
+});
 
 io.on('connection', (socket) => {
     console.log(`Neuer Client verbunden: ${socket.id}`);
 
-    // Lobby: Create Game
-    socket.on('create-game', ({ playerName, opponentName }) => {
-        if (!playerName || !opponentName) {
-            return socket.emit('error', 'Felder dürfen nicht leer sein.');
-        }
+    // Lobby-Socket Listener der zentralen Lobby-Basis verbinden
+    lobbyManager.attachSocketListeners(socket);
 
-        const roomCodeLower = opponentName.toLowerCase().trim();
-
-        if (pendingGames.has(roomCodeLower)) {
-            return socket.emit('error', 'Dieser Raumcode wird bereits verwendet.');
-        }
-
-        const gameId = Math.random().toString(36).substring(2, 8).toUpperCase();
-
-        const newGame = {
-            id: gameId,
-            player1: { id: socket.id, name: playerName, color: 'white' },
-            player2: null,
-            expectedOpponent: opponentName.trim(),
-            status: 'WAITING'
-        };
-
-        games.set(gameId, newGame);
-        // Der Joiner nutzt den "Raumcode" (opponentName) um beizutreten
-        pendingGames.set(roomCodeLower, gameId);
-
-        socket.join(gameId);
-        socket.emit('game-created', gameId);
-        console.log(`Spiel erstellt: ${gameId} von ${playerName} mit Raumcode ${opponentName}`);
-    });
-
-    // Lobby: Join Game
-    socket.on('join-game', ({ code }) => {
-        if (!code) {
-            return socket.emit('error', 'Bitte einen Raumcode eingeben.');
-        }
-
-        const roomCodeLower = code.toLowerCase().trim();
-        const gameId = pendingGames.get(roomCodeLower);
-
-        if (!gameId) {
-            return socket.emit('error', 'Kein Spiel mit diesem Raumcode gefunden.');
-        }
-
-        const gameData = games.get(gameId);
-
-        // Den Namen für den Beitretenden aus der Erstellung übernehmen!
-        const myName = gameData.expectedOpponent;
-
-        const player2Data = { id: socket.id, name: myName, color: 'black' };
-        const game = new Game(gameId, gameData.player1, player2Data);
-        games.set(gameId, game);
-
-        pendingGames.delete(roomCodeLower);
-        socket.join(gameId);
-
-        io.to(gameId).emit('game-started', {
-            gameId: game.id,
-            player1: game.players[gameData.player1.id],
-            player2: game.players[player2Data.id]
-        });
-
-        io.to(gameId).emit('update-state', game.getState());
-        console.log(`Spiel ${gameId} gestartet!`);
-    });
-
-    // In-Game Events
+    // In-Game Event: Zug / Aktion eines Spielers
     socket.on('player-action', (action) => {
         let currentGame = null;
         for (const game of games.values()) {
@@ -97,7 +63,7 @@ io.on('connection', (socket) => {
             }
         }
 
-        if (!currentGame) return socket.emit('error', 'Kein aktives Spiel gefunden.');
+        if (!currentGame) return socket.emit('action-error', 'Kein aktives Spiel gefunden.');
 
         const result = currentGame.handleAction(socket.id, action);
         if (result.error) {
@@ -107,6 +73,7 @@ io.on('connection', (socket) => {
         }
     });
 
+    // In-Game Event: Neues Spiel im selben Raum starten
     socket.on('restart-game', () => {
         let currentGame = null;
         for (const game of games.values()) {
@@ -116,18 +83,18 @@ io.on('connection', (socket) => {
             }
         }
 
-        if (!currentGame) return socket.emit('error', 'Kein aktives Spiel gefunden.');
+        if (!currentGame) return socket.emit('action-error', 'Kein aktives Spiel gefunden.');
 
         if (currentGame.status === 'GAME_OVER') {
             currentGame.restart();
             io.to(currentGame.id).emit('update-state', currentGame.getState());
-            console.log(`Spiel ${currentGame.id} wurde neu gestartet.`);
+            console.log(`[Server] Spiel ${currentGame.id} wurde neu gestartet.`);
         }
     });
 
     socket.on('disconnect', () => {
         console.log(`Client getrennt: ${socket.id}`);
-        // TODO: Aufräumen von Spielen bei Disconnect (Lobby/In-Game) implementieren
+        // Trennung wird von LobbyManager.handleDisconnect(socket.id) automatisch verarbeitet
     });
 });
 
