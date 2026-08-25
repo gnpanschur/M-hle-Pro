@@ -168,23 +168,24 @@ document.addEventListener('DOMContentLoaded', () => {
             if (p2PiecesElem && p2) p2PiecesElem.innerText = p2.piecesOnBoard;
         }
 
-        // Status Message
+        // Status Message (Eigenes Schriftfeld unter dem Header)
         if (statusElem) {
+            statusElem.className = 'turn-banner';
             if (state.status === 'GAME_OVER') {
                 const winnerName = state.players[state.winner] ? state.players[state.winner].name : 'Niemand';
-                statusElem.innerText = `Spiel beendet! Sieger: ${winnerName} (${state.endReason})`;
-                statusElem.style.color = '#d9534f';
+                statusElem.innerText = `🏆 Spiel beendet! Sieger: ${winnerName} (${state.endReason})`;
+                statusElem.classList.add('turn-banner-over');
             } else if (state.turn === myPlayerId) {
                 if (state.waitingForCapture) {
-                    statusElem.innerText = "MÜHLE! Gegn. Stein wählen.";
-                    statusElem.style.color = '#d9534f';
+                    statusElem.innerText = "⚡ MÜHLE! Gegn. Stein wählen";
+                    statusElem.classList.add('turn-banner-capture');
                 } else {
-                    statusElem.innerText = "Du bist am Zug!";
-                    statusElem.style.color = '#5cb85c';
+                    statusElem.innerText = "🎯 DU BIST AM ZUG!";
+                    statusElem.classList.add('turn-banner-my-turn');
                 }
             } else {
-                statusElem.innerText = "Gegner am Zug...";
-                statusElem.style.color = '#555';
+                statusElem.innerText = "⏳ GEGNER AM ZUG...";
+                statusElem.classList.add('turn-banner-opp-turn');
             }
         }
 

@@ -632,12 +632,23 @@ input[type="text"]:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
 .player-info {
   text-align: center;
-  width: 30%;
+  flex: 1;
+}
+
+.vs-badge {
+  font-weight: 900;
+  font-size: 13px;
+  color: #8a7b3b;
+  background: #ede0a6;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid #dfd294;
+  margin: 0 8px;
 }
 
 .player-name {
@@ -675,16 +686,60 @@ input[type="text"]:focus {
   border-color: #111;
 }
 
-#game-status {
-  width: 40%;
+/* Eigenes Schriftfeld unter dem Header für Zug-Status */
+#game-status,
+.turn-banner {
+  width: 100%;
   text-align: center;
-  font-size: 14px;
-  font-weight: bold;
-  color: #7b9fed;
-  padding: 10px;
-  background: #f5f8ff;
-  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 10px 14px;
+  margin-bottom: 15px;
+  border-radius: 10px;
   border: 1px solid #d1e1fd;
+  background: #f5f8ff;
+  color: #7b9fed;
+  transition: all 0.25s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  letter-spacing: 0.5px;
+}
+
+.turn-banner-my-turn {
+  background: #d4edda !important;
+  color: #155724 !important;
+  border-color: #c3e6cb !important;
+  box-shadow: 0 0 12px rgba(40, 167, 69, 0.25) !important;
+  animation: pulseMyTurn 2s infinite alternate;
+}
+
+@keyframes pulseMyTurn {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.015); }
+}
+
+.turn-banner-opp-turn {
+  background: #e2e3e5 !important;
+  color: #383d41 !important;
+  border-color: #d6d8db !important;
+}
+
+.turn-banner-capture {
+  background: #f8d7da !important;
+  color: #721c24 !important;
+  border-color: #f5c6cb !important;
+  box-shadow: 0 0 12px rgba(220, 53, 69, 0.3) !important;
+  animation: pulseCapture 1s infinite alternate;
+}
+
+@keyframes pulseCapture {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.02); }
+}
+
+.turn-banner-over {
+  background: #fff3cd !important;
+  color: #856404 !important;
+  border-color: #ffeeba !important;
 }
 
 /* Board Styling */
