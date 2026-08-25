@@ -117,6 +117,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  let hasAutoReadied = false;
+
   // Raum Beitreten
   if (btnJoinRoom) {
     btnJoinRoom.addEventListener('click', () => {
@@ -130,7 +132,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.success) {
           showScreen('lobby');
           // Bei WhatsApp-/Link-Beitritt automatisch auf Ready schalten
-          if (roomParam) {
+          if (roomParam && !hasAutoReadied) {
+            hasAutoReadied = true;
             setTimeout(() => {
               window.socketClient.toggleReady();
             }, 100);
@@ -215,6 +218,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.status === 'lobby') {
       showScreen('lobby');
       updateLobbyUI(state);
+
+      // bei WhatsApp-/Link-Beitritt (?room=CODE) automatisch Ready schalten
+      if (roomParam && !hasAutoReadied) {
+        const myId = window.socketClient.socketId;
+        const me = state.players.find(p => p.id === myId);
+        if (me && !me.isHost && !me.isReady) {
+          hasAutoReadied = true;
+          setTimeout(() => {
+            window.socketClient.toggleReady();
+          }, 100);
+        }
+      }
     } else if (state.status === 'playing') {
       showScreen('game');
     }
