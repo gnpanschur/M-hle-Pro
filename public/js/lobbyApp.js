@@ -129,6 +129,12 @@ document.addEventListener('DOMContentLoaded', () => {
       window.socketClient.joinRoom(code, name, (res) => {
         if (res.success) {
           showScreen('lobby');
+          // Bei WhatsApp-/Link-Beitritt automatisch auf Ready schalten
+          if (roomParam) {
+            setTimeout(() => {
+              window.socketClient.toggleReady();
+            }, 100);
+          }
         } else {
           showError(res.message || 'Beitritt fehlgeschlagen');
         }
